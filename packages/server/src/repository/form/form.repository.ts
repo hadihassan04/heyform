@@ -5,6 +5,7 @@ import type { ConditionalTranslationWrite, TranslationChange } from '@utils'
 
 export type FormData = Pick<
   FormModel,
+  | 'slug'
   | 'teamId'
   | 'projectId'
   | 'memberId'
@@ -56,6 +57,7 @@ export interface FormFilter {
 
 export interface FormPatch {
   values?: Partial<FormData>
+  slug?: string | null
   settings?: Partial<FormData['settings']>
   removeLanguages?: string[]
   themeSettings?: Partial<FormData['themeSettings']>
@@ -65,6 +67,7 @@ export interface FormPatch {
 
 export abstract class FormRepository {
   abstract findById(id: string, teamId?: string): Promise<Form | null>
+  abstract findBySlug(slug: string): Promise<Form | null>
   abstract list(filter: FormFilter): Promise<Form[]>
   abstract count(teamId?: string): Promise<number>
   abstract counts(

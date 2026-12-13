@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
 import { FormService } from '@/services'
-import { cn, timeFromNow, timeToNow, useRouter } from '@/utils'
+import { cn, getFormShareURL, timeFromNow, timeToNow, useRouter } from '@/utils'
 
 import IconLink from '@/assets/link.svg?react'
 import IconMoveTo from '@/assets/move-to.svg?react'
@@ -344,7 +344,7 @@ const FormItem: FC<FormItemProps> = ({ form, isInTrash, onChange, compact = fals
             <Button.Copy
               size="sm"
               className="text-primary order-last sm:order-first [&_svg]:h-[1.125rem] [&_svg]:w-[1.125rem]"
-              text={`${sharingURLPrefix}/form/${form.id}`}
+              text={getFormShareURL(sharingURLPrefix, form.id, form.slug)}
               label={t('form.copyLinkToShare')}
               icon={<IconLink strokeWidth={2.2} />}
             />

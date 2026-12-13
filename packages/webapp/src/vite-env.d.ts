@@ -32,6 +32,9 @@ declare global {
       }
       homepageURL?: string
       websiteURL?: string
+      formsURL?: string
+      formsBasePath?: string
+      apiBaseURL?: string
       cookieDomain?: string
       stripePublishableKey?: string
       googleRecaptchaKey?: string

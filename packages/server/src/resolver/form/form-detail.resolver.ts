@@ -1,6 +1,6 @@
 import { Auth, FormGuard, Team } from '@decorator'
 import { STRIPE_PUBLISHABLE_KEY } from '@environments'
-import { FormDetailInput, FormType, PublicFormType } from '@graphql'
+import { FormDetailInput, FormType, PublicFormBySlugInput, PublicFormType } from '@graphql'
 import { date, helper } from '@heyform-inc/utils'
 import { FormModel, TeamModel } from '@model'
 import { Args, Query, Resolver } from '@nestjs/graphql'
@@ -48,10 +48,7 @@ export class PublicFormResolver {
     private readonly integrationService: IntegrationService
   ) {}
 
-  @Query(returns => PublicFormType)
-  async publicForm(@Args('input') input: FormDetailInput): Promise<PublicFormType> {
-    const form = await this.formService.findPublicForm(input.formId)
-
+  private async formatPublicForm(form?: Record<string, any>): Promise<PublicFormType> {
     if (!form) {
       throw new Error('Form not found')
     }
@@ -71,6 +68,7 @@ export class PublicFormResolver {
 
     return {
       id: form.id,
+      slug: form.slug,
       teamId: form.teamId,
       projectId: form.projectId,
       memberId: form.memberId,
@@ -110,5 +108,17 @@ export class PublicFormResolver {
       },
       integrations
     }
+  }
+
+  @Query(returns => PublicFormType)
+  async publicForm(@Args('input') input: FormDetailInput): Promise<PublicFormType> {
+    const form = await this.formService.findPublicForm(input.formId)
+    return this.formatPublicForm(form)
+  }
+
+  @Query(returns => PublicFormType)
+  async publicFormBySlug(@Args('input') input: PublicFormBySlugInput): Promise<PublicFormType> {
+    const form = await this.formService.findPublicFormBySlug(input.slug)
+    return this.formatPublicForm(form)
   }
 }

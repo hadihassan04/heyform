@@ -34,13 +34,14 @@ function domain({
   teamId: string
   projectId: string
 }): Form {
-  const { uid, memberId, drafts: raw, ...data } = row
+  const { uid, memberId, drafts: raw, slug, ...data } = row
   const fields = (row.fields || []) as FormField[]
   const parsed = raw && parseJson(raw)
   const drafts = helper.isValidArray(parsed) ? parsed : fields
   // jsonb can reorder object keys when returning published fields.
   return {
     ...data,
+    slug: slug ?? undefined,
     id: uid,
     teamId,
     projectId,
@@ -118,6 +119,17 @@ export class PgFormRepository extends FormRepository {
     return row ?? null
   }
 
+  async findBySlug(slug: string) {
+    const [row] = await this.db
+      .select({ row: forms, teamId: teams.uid, projectId: projects.uid })
+      .from(forms)
+      .innerJoin(teams, eq(forms.teamId, teams.id))
+      .innerJoin(projects, eq(forms.projectId, projects.id))
+      .where(eq(forms.slug, slug))
+      .limit(1)
+    return row ? domain(row) : null
+  }
+
   async list(filter: FormFilter) {
     const query = this.db
       .select({ row: forms, teamId: teams.uid, projectId: projects.uid })
@@ -190,46 +202,55 @@ export class PgFormRepository extends FormRepository {
 
   async update(ids: string[], patch: FormPatch) {
     const values = await this.values(patch.values || {})
-    return this.db.transaction(async tx => {
-      const rows = await tx
-        .select()
-        .from(forms)
-        .where(uidIn(forms.uid, ids))
-        .orderBy(forms.id)
-        .for('update')
-      if (patch.values?.status === FormStatusEnum.NORMAL && !rows.length) {
-        throw new NotFoundException('Form not found')
-      }
-      for (const row of rows) {
-        const changes = { ...values }
-        if (patch.settings || patch.removeLanguages) {
-          const settings = {
-            ...(row.settings as FormData['settings']),
-            ...definedSettings(patch.settings)
-          }
-          if (patch.removeLanguages && settings.languages)
-            settings.languages = settings.languages.filter(l => !patch.removeLanguages.includes(l))
-          changes.settings = settings
+    try {
+      return await this.db.transaction(async tx => {
+        const rows = await tx
+          .select()
+          .from(forms)
+          .where(uidIn(forms.uid, ids))
+          .orderBy(forms.id)
+          .for('update')
+        if (patch.values?.status === FormStatusEnum.NORMAL && !rows.length) {
+          throw new NotFoundException('Form not found')
         }
-        if (patch.themeSettings)
-          changes.themeSettings = {
-            ...(row.themeSettings as object),
-            ...definedSettings(patch.themeSettings)
+        for (const row of rows) {
+          const changes = { ...values }
+          if (patch.slug !== undefined) {
+            changes.slug = patch.slug
           }
-        if (patch.revokeStripe) changes.stripeAccount = null
-        if (patch.translations?.length) {
-          const translations = row.translations || {}
-          for (const { language, path, value } of patch.translations)
-            setPath(translations, [language, ...path], value)
-          changes.translations = translations
+          if (patch.settings || patch.removeLanguages) {
+            const settings = {
+              ...(row.settings as FormData['settings']),
+              ...definedSettings(patch.settings)
+            }
+            if (patch.removeLanguages && settings.languages)
+              settings.languages = settings.languages.filter(
+                l => !patch.removeLanguages.includes(l)
+              )
+            changes.settings = settings
+          }
+          if (patch.themeSettings)
+            changes.themeSettings = {
+              ...(row.themeSettings as object),
+              ...definedSettings(patch.themeSettings)
+            }
+          if (patch.revokeStripe) changes.stripeAccount = null
+          if (patch.translations?.length) {
+            const translations = row.translations || {}
+            for (const { language, path, value } of patch.translations)
+              setPath(translations, [language, ...path], value)
+            changes.translations = translations
+          }
+          await tx
+            .update(forms)
+            .set({ ...changes, updatedAt: new Date() })
+            .where(eq(forms.id, row.id))
         }
-        await tx
-          .update(forms)
-          .set({ ...changes, updatedAt: new Date() })
-          .where(eq(forms.id, row.id))
-      }
-      return true
-    })
+        return true
+      })
+    } catch (error) {
+      throw toDuplicateKeyError(error) ?? error
+    }
   }
 
   async writeTranslations(id: string, language: string, changes: ConditionalTranslationWrite) {

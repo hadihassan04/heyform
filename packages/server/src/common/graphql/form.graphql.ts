@@ -387,6 +387,13 @@ export class FormDetailInput {
 }
 
 @InputType()
+export class PublicFormBySlugInput {
+  @Field()
+  @IsString()
+  slug: string
+}
+
+@InputType()
 export class MoveFormInput extends FormDetailInput {
   @Field()
   targetProjectId: string
@@ -465,6 +472,12 @@ export class UpdateFormInput extends FormDetailInput {
   @Field({ nullable: true })
   @IsOptional()
   name?: string
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  slug?: string
 
   @Field(type => Number, { nullable: true })
   @IsOptional()
@@ -1273,6 +1286,9 @@ export class FormCustomReportType {
 export class FormType {
   @Field()
   id: string
+
+  @Field({ nullable: true })
+  slug?: string
 
   @Field()
   teamId: string

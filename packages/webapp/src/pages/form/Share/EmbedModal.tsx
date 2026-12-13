@@ -2,7 +2,7 @@ import { IconCode } from '@tabler/icons-react'
 import { FC, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useParam } from '@/utils'
+import { getFormShareURL, useParam } from '@/utils'
 import { helper } from '@heyform-inc/utils'
 
 import { Button, ColorPicker, Input, Modal, Select, Switch } from '@/components'
@@ -333,7 +333,7 @@ const EmbedComponent = () => {
 
   const { formId } = useParam()
   const { openModal, closeModal } = useAppStore()
-  const { embedType, embedConfig, selectEmbedType } = useFormStore()
+  const { form, embedType, embedConfig, selectEmbedType } = useFormStore()
   const { sharingURLPrefix } = useWorkspaceStore()
 
   const sidebar = useMemo(() => {
@@ -359,17 +359,19 @@ const EmbedComponent = () => {
       return [...prev, `${name}="${embedConfig[key]}"`]
     }, [] as string[])
 
+    const shareUrl = getFormShareURL(sharingURLPrefix, formId, form?.slug)
+
     return `<div
 \tdata-heyform-id="${formId}"
 \tdata-heyform-type="${embedType}"
-\tdata-heyform-custom-url="${sharingURLPrefix}/form/${formId}"
+\tdata-heyform-custom-url="${shareUrl}"
 \t${attributes.join('\n\t')}
 >
   ${embedType === 'modal' ? `<button class="heyform__trigger-button" type="button" onclick="HeyForm.openModal('${formId}Modal')">${embedConfig.triggerText}</button>` : ''}
 </div>
 <script src="https://www.unpkg.com/@heyform-inc/embed@latest/dist/index.umd.js"></script>
 `
-  }, [embedConfig, embedType, formId, sharingURLPrefix])
+  }, [embedConfig, embedType, form?.slug, formId, sharingURLPrefix])
 
   const content = useMemo(() => FRAME_CONTENT.replace('{form}', code), [code])
 

@@ -44,6 +44,13 @@ export class MongoFormRepository extends FormRepository {
     return row ? domain(row) : null
   }
 
+  async findBySlug(slug: string) {
+    const row = await this.forms.findOne({
+      slug: { $eq: slug }
+    })
+    return row ? domain(row) : null
+  }
+
   async list(filter: FormFilter) {
     const query: Record<string, unknown> = {}
     if (filter.ids) query._id = { $in: filter.ids }
@@ -79,19 +86,33 @@ export class MongoFormRepository extends FormRepository {
 
   async update(ids: string[], patch: FormPatch) {
     const updates: Record<string, unknown> = { ...patch.values }
+    const unset: Record<string, 1> = {}
     for (const key of ['settings', 'themeSettings'] as const) {
       for (const [name, value] of Object.entries(patch[key] || {}))
         updates[key + '.' + name] = value
     }
+    if (patch.slug !== undefined) {
+      if (patch.slug === null) {
+        unset.slug = 1
+      } else {
+        updates.slug = patch.slug
+      }
+    }
     if (patch.removeLanguages)
       updates.$pull = { 'settings.languages': { $in: patch.removeLanguages } }
-    if (patch.revokeStripe) updates.$unset = { stripeAccount: 1 }
+    if (patch.revokeStripe) unset.stripeAccount = 1
+    if (Object.keys(unset).length > 0) updates.$unset = unset
     for (const { language, path, value } of patch.translations || [])
       updates[['translations', language, ...path].join('.')] = value
-    const result = await this.forms.updateMany(
-      { _id: { $in: ids }, purgeStarted: { $ne: true } },
-      updates
-    )
+    let result: Awaited<ReturnType<Model<FormModel>['updateMany']>>
+    try {
+      result = await this.forms.updateMany(
+        { _id: { $in: ids }, purgeStarted: { $ne: true } },
+        updates
+      )
+    } catch (error) {
+      throw toDuplicateKeyError(error) ?? error
+    }
     if (patch.values?.status === FormStatusEnum.NORMAL && result.matchedCount === 0) {
       throw new NotFoundException('Form not found')
     }

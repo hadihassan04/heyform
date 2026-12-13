@@ -4,6 +4,8 @@ import store2 from 'store2'
 
 import { helper, nanoid } from '@heyform-inc/utils'
 
+import { getGraphqlApiUrl } from '@/consts/env'
+
 import { HEYFORM_ID_KEY } from '../consts'
 
 let instance: AxiosInstance
@@ -46,7 +48,7 @@ function getAnonymousId(): string {
 export function axios(data: Record<string, Any> | FormData): Promise<Any> {
   const config: AxiosRequestConfig = {
     method: 'POST',
-    url: '/graphql',
+    url: getGraphqlApiUrl(),
     headers: {
       'X-Anonymous-ID': getAnonymousId()
     },

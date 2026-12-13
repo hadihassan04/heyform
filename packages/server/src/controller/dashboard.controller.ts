@@ -4,6 +4,8 @@ import type { Request, Response } from 'express'
 import { COOKIE_INVITATION_NAME } from '@config'
 import {
   APP_DISABLE_REGISTRATION,
+  APP_FORMS_BASE_PATH,
+  APP_FORMS_URL,
   APP_HOMEPAGE_URL,
   COOKIE_DOMAIN,
   DISABLE_LOGIN_WITH_APPLE,
@@ -20,14 +22,16 @@ import {
   VERIFY_USER_EMAIL
 } from '@environments'
 import { hs } from '@heyform-inc/utils'
-import { TRUSTED_UPLOAD_ORIGINS } from '@utils'
+import { TRUSTED_UPLOAD_ORIGINS, isDashboardBlockedOnFormsHost } from '@utils'
 
 @Controller()
 export class DashboardController {
   private runtimeConfig() {
     return {
       homepageURL: APP_HOMEPAGE_URL,
-      websiteURL: APP_HOMEPAGE_URL,
+      websiteURL: APP_FORMS_URL,
+      formsURL: APP_FORMS_URL,
+      formsBasePath: APP_FORMS_BASE_PATH,
       appDisableRegistration: APP_DISABLE_REGISTRATION,
       cookieDomain: COOKIE_DOMAIN,
       enableGoogleFonts: ENABLE_GOOGLE_FONTS,
@@ -57,11 +61,15 @@ export class DashboardController {
 
   @Get('/sign-up')
   signUp(@Req() req: Request, @Res() res: Response) {
+    if (isDashboardBlockedOnFormsHost(req, APP_HOMEPAGE_URL, APP_FORMS_URL)) {
+      return res.status(404).send('Not Found')
+    }
+
     if (APP_DISABLE_REGISTRATION && !req.cookies?.[COOKIE_INVITATION_NAME]) {
       return res.redirect(302, '/login')
     }
 
-    return this.index(res)
+    return this.index(req, res)
   }
 
   @Get([
@@ -78,7 +86,11 @@ export class DashboardController {
     '/workspace/*'
   ])
   @Header('X-Frame-Options', 'SAMEORIGIN')
-  index(@Res() res: Response) {
+  index(@Req() req: Request, @Res() res: Response) {
+    if (isDashboardBlockedOnFormsHost(req, APP_HOMEPAGE_URL, APP_FORMS_URL)) {
+      return res.status(404).send('Not Found')
+    }
+
     return res.render('index', {
       title: 'HeyForm Dashboard - Create and Manage Custom Forms Effortlessly',
       description:

@@ -262,6 +262,7 @@ export interface StripeAccount {
 
 export interface FormModel {
   id: string
+  slug?: string
   teamId: string
   projectId: string
   memberId: string

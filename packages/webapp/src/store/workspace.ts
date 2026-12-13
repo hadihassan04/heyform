@@ -5,7 +5,7 @@ import { helper } from '@heyform-inc/utils'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { immer } from 'zustand/middleware/immer'
 
-import { WEBSITE_URL, WORKSPACE_STORAGE_KEY } from '@/consts'
+import { WORKSPACE_STORAGE_KEY, getFormsURLPrefix } from '@/consts'
 import { FormType, MemberType, ProjectType, WorkspaceType } from '@/types'
 
 type WorkspaceStoreType = {
@@ -49,7 +49,7 @@ const computeState = (state: WorkspaceStoreType): ComputedStoreType => {
   let project: ProjectType | undefined
   let members: MemberType[] = []
   let forms: FormType[] = []
-  let sharingURLPrefix = WEBSITE_URL.replace(/\/+$/, '')
+  let sharingURLPrefix = getFormsURLPrefix()
 
   const workspace = state.workspaces.find(w => w.id === state.currentWorkspaceId)
 

@@ -24,7 +24,9 @@ import {
   getTranslationPathResets,
   getTranslationTargetLanguages,
   isMissingTranslation,
+  isValidFormSlug,
   mapToObject,
+  normalizeFormSlug,
   normalizeTranslationLanguages,
   toStoredTranslation
 } from '@utils'
@@ -66,6 +68,13 @@ export class FormService {
 
   async findById(id: string) {
     const form = await this.forms.findById(id)
+    return serviceForm(form)
+  }
+
+  async findBySlug(slug: string) {
+    const normalized = normalizeFormSlug(slug)
+    if (!normalized) return null
+    const form = await this.forms.findBySlug(normalized)
     return serviceForm(form)
   }
 
@@ -145,11 +154,13 @@ export class FormService {
     id: string,
     settings: Partial<FormData['settings']>,
     name?: string,
-    removeLanguages?: string[]
+    removeLanguages?: string[],
+    slug?: string | null
   ) {
     return this.forms.update([id], {
       settings,
       removeLanguages,
+      ...(slug === undefined ? {} : { slug }),
       values: name === undefined ? {} : { name }
     })
   }
@@ -255,9 +266,36 @@ export class FormService {
   public async findPublicForm(formId: string): Promise<Record<string, any> | undefined> {
     const form = await this.findById(formId)
 
+    // Once a custom slug is configured, the form is served exclusively via /<slug>.
+    if (form && helper.isValid(form.slug)) {
+      return undefined
+    }
+
+    return this.buildPublicForm(form, formId)
+  }
+
+  public async findPublicFormBySlug(slug: string): Promise<Record<string, any> | undefined> {
+    if (!isValidFormSlug(slug)) {
+      return undefined
+    }
+
+    const form = await this.findBySlug(slug)
+
+    if (!form) {
+      return undefined
+    }
+
+    return this.buildPublicForm(form, form.id)
+  }
+
+  private async buildPublicForm(
+    form: (Form & FormModel) | null,
+    formId: string
+  ): Promise<Record<string, any> | undefined> {
     if (!form || !form.settings.active) {
       return {
         id: formId,
+        slug: form?.slug,
         teamId: form?.teamId,
         projectId: form?.projectId,
         memberId: form?.memberId,
@@ -288,6 +326,7 @@ export class FormService {
     ) {
       return {
         id: formId,
+        slug: form.slug,
         teamId: form.teamId,
         projectId: form.projectId,
         memberId: form.memberId,
@@ -312,6 +351,7 @@ export class FormService {
 
     const masked: Record<string, any> = pickObject(form, [
       'id',
+      'slug',
       'teamId',
       'projectId',
       'memberId',

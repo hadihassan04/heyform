@@ -34,6 +34,7 @@ import {
   MOVE_FORM_TO_PROJECT_GQL,
   MOVE_FORM_TO_TRASH_GQL,
   OPEN_FORM_GQL,
+  PUBLIC_FORM_BY_SLUG_GQL,
   PUBLIC_FORM_GQL,
   PUBLISH_FORM_SQL,
   RESTORE_FORM_GQL,
@@ -549,6 +550,18 @@ export class FormService {
       variables: {
         input: {
           formId
+        }
+      },
+      fetchPolicy: 'network-only'
+    })
+  }
+
+  static async publicFormBySlug(slug: string) {
+    return apollo.query({
+      query: PUBLIC_FORM_BY_SLUG_GQL,
+      variables: {
+        input: {
+          slug
         }
       },
       fetchPolicy: 'network-only'

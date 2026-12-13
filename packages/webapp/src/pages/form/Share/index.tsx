@@ -6,12 +6,14 @@ import {
   IconMail,
   IconQrcode
 } from '@tabler/icons-react'
-import { useMemo } from 'react'
+import { useRequest } from 'ahooks'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { getDecoratedURL, useParam } from '@/utils'
+import { FormService } from '@/services'
+import { getDecoratedURL, getFormShareURL, normalizeFormSlug, useParam } from '@/utils'
 
-import { Button, Tooltip } from '@/components'
+import { Button, Input, Tooltip, useToast } from '@/components'
 import { FORM_EMBED_OPTIONS } from '@/consts'
 import { useAppStore, useFormStore, useWorkspaceStore } from '@/store'
 
@@ -21,13 +23,58 @@ import QRCodeModal from './QRCodeModal'
 
 export default function FormShare() {
   const { t } = useTranslation()
+  const toast = useToast()
 
-  const { formId } = useParam()
+  const { projectId, formId } = useParam()
   const { openModal } = useAppStore()
-  const { sharingURLPrefix } = useWorkspaceStore()
-  const { form, selectEmbedType } = useFormStore()
+  const { sharingURLPrefix, updateForm: updateWorkspaceForm } = useWorkspaceStore()
+  const { form, updateForm, selectEmbedType } = useFormStore()
 
-  const shareLink = useMemo(() => sharingURLPrefix + '/form/' + formId, [formId, sharingURLPrefix])
+  const [slugInput, setSlugInput] = useState(form?.slug || '')
+  const [slugError, setSlugError] = useState<string>()
+
+  useEffect(() => {
+    setSlugInput(form?.slug || '')
+    setSlugError(undefined)
+  }, [form?.id, form?.slug])
+
+  const shareLink = useMemo(
+    () => getFormShareURL(sharingURLPrefix, formId, form?.slug),
+    [form?.slug, formId, sharingURLPrefix]
+  )
+
+  const normalizedCurrentSlug = normalizeFormSlug(form?.slug)
+  const normalizedInputSlug = normalizeFormSlug(slugInput)
+  const isSlugDirty = normalizedInputSlug !== normalizedCurrentSlug
+
+  const { loading: savingSlug, runAsync: saveSlug } = useRequest(
+    async (nextSlug: string) => {
+      const normalized = normalizeFormSlug(nextSlug)
+      setSlugError(undefined)
+
+      try {
+        await FormService.update(formId, { slug: normalized })
+        const storedSlug = normalized || undefined
+
+        updateForm({ slug: storedSlug })
+        if (projectId) {
+          updateWorkspaceForm(projectId, formId, { slug: storedSlug })
+        }
+        setSlugInput(storedSlug || '')
+        toast({
+          title: storedSlug
+            ? t('form.share.link.customSlug.saved')
+            : t('form.share.link.customSlug.cleared')
+        })
+      } catch (err: any) {
+        setSlugError(err?.message || t('form.share.link.customSlug.saveFailed'))
+      }
+    },
+    {
+      manual: true,
+      refreshDeps: [formId, projectId]
+    }
+  )
 
   function handleShareEmail() {
     const url = getDecoratedURL('mailto:', {
@@ -132,6 +179,61 @@ export default function FormShare() {
                   </Button.Link>
                 </div>
               </Tooltip>
+            </div>
+
+            <div className="mt-6 max-w-xl space-y-1.5">
+              <label
+                htmlFor="custom-slug"
+                className="block select-none text-base/6 font-medium sm:text-sm/6"
+              >
+                {t('form.share.link.customSlug.label')}
+              </label>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <Input
+                  id="custom-slug"
+                  className="flex-1"
+                  maxLength={64}
+                  leading={
+                    <span className="text-secondary whitespace-nowrap text-sm">
+                      {sharingURLPrefix}/
+                    </span>
+                  }
+                  placeholder={t('form.share.link.customSlug.placeholder')}
+                  value={slugInput}
+                  hasError={Boolean(slugError)}
+                  onChange={value => {
+                    setSlugInput(String(value || ''))
+                    if (slugError) setSlugError(undefined)
+                  }}
+                  onEnter={() => {
+                    if (isSlugDirty && !savingSlug) {
+                      saveSlug(slugInput)
+                    }
+                  }}
+                />
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="md"
+                    loading={savingSlug}
+                    disabled={!isSlugDirty}
+                    onClick={() => saveSlug(slugInput)}
+                  >
+                    {t('components.save')}
+                  </Button>
+                  {normalizedCurrentSlug && (
+                    <Button.Link size="md" disabled={savingSlug} onClick={() => saveSlug('')}>
+                      {t('form.share.link.customSlug.clear')}
+                    </Button.Link>
+                  )}
+                </div>
+              </div>
+              {slugError ? (
+                <p className="text-error text-sm">{slugError}</p>
+              ) : (
+                <p className="text-secondary text-sm">
+                  {t('form.share.link.customSlug.description')}
+                </p>
+              )}
             </div>
           </div>
         </section>

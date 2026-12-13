@@ -25,6 +25,9 @@ export class FormModel extends Document {
   @Prop({ default: () => nanoid(8) })
   _id: string
 
+  @Prop({ trim: true, lowercase: true })
+  slug?: string
+
   @Prop({ required: true, index: true })
   teamId: string
 
@@ -149,3 +152,10 @@ FormSchema.virtual('canPublish').get(function () {
 })
 
 FormSchema.index({ teamId: 1, projectId: 1 }, { unique: false })
+FormSchema.index(
+  { slug: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { slug: { $type: 'string', $gt: '' } }
+  }
+)

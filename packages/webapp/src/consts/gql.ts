@@ -127,6 +127,7 @@ export const WORKSPACE_RECENT_FORMS_GQL = gql`
   query teamRecentForms($input: RecentFormsInput!) {
     teamRecentForms(input: $input) {
       id
+      slug
       teamId
       projectId
       memberId
@@ -414,6 +415,7 @@ export const FORMS_GQL = gql`
   query forms($input: FormsInput!) {
     forms(input: $input) {
       id
+      slug
       teamId
       projectId
       memberId
@@ -518,6 +520,7 @@ export const FORM_SUMMARY_GQL = gql`
   query formDetail($input: FormDetailInput!) {
     formDetail(input: $input) {
       id
+      slug
       teamId
       memberId
       name
@@ -558,6 +561,7 @@ export const FORM_DETAIL_GQL = gql`
   query formDetail($input: FormDetailInput!) {
     formDetail(input: $input) {
       id
+      slug
       teamId
       memberId
       name
@@ -1524,10 +1528,9 @@ export const UNSPLASH_TRACK_DOWNLOAD_GQL = gql`
   }
 `
 
-export const PUBLIC_FORM_GQL = gql`
-  query publicForm($input: FormDetailInput!) {
-    publicForm(input: $input) {
+const PUBLIC_FORM_FIELDS = `
       id
+      slug
       teamId
       memberId
       name
@@ -1612,6 +1615,20 @@ export const PUBLIC_FORM_GQL = gql`
       isDraft
       status
       integrations
+`
+
+export const PUBLIC_FORM_GQL = gql`
+  query publicForm($input: FormDetailInput!) {
+    publicForm(input: $input) {
+      ${PUBLIC_FORM_FIELDS}
+    }
+  }
+`
+
+export const PUBLIC_FORM_BY_SLUG_GQL = gql`
+  query publicFormBySlug($input: PublicFormBySlugInput!) {
+    publicFormBySlug(input: $input) {
+      ${PUBLIC_FORM_FIELDS}
     }
   }
 `

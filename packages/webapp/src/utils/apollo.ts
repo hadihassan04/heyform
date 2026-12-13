@@ -23,8 +23,20 @@ if (!IS_PROD) {
   loadErrorMessages()
 }
 
+function resolveGraphqlUri(): string {
+  const base =
+    typeof window !== 'undefined' ? (window.heyform?.apiBaseURL || '').replace(/\/+$/, '') : ''
+  const path = GRAPHQL_API_URL || '/graphql'
+
+  if (!base || /^https?:\/\//i.test(path)) {
+    return path
+  }
+
+  return `${base}${path.startsWith('/') ? path : `/${path}`}`
+}
+
 const httpLink = new HttpLink({
-  uri: GRAPHQL_API_URL,
+  uri: resolveGraphqlUri,
   credentials: 'include'
 })
 

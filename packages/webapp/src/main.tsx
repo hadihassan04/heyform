@@ -63,7 +63,8 @@ let root: Root | undefined
 
 async function loadRuntimeConfig() {
   try {
-    const response = await fetch('/api/config', {
+    const apiBaseURL = window.heyform?.apiBaseURL?.replace(/\/+$/, '') || ''
+    const response = await fetch(`${apiBaseURL}/api/config`, {
       credentials: 'include'
     })
 
@@ -72,7 +73,8 @@ async function loadRuntimeConfig() {
 
       window.heyform = {
         ...(window.heyform || {}),
-        ...config
+        ...config,
+        ...(apiBaseURL ? { apiBaseURL } : {})
       }
     }
   } catch (_) {}

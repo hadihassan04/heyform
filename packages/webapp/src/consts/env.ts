@@ -10,7 +10,54 @@ export const HOMEPAGE_URL =
   window.heyform?.homepageURL || (import.meta.env.VITE_DASHBOARD_URL as string)
 export const DASHBOARD_URL = HOMEPAGE_URL
 export const WEBSITE_URL =
-  window.heyform?.websiteURL || (import.meta.env.VITE_HOMEPAGE_URL as string)
+  window.heyform?.formsURL ||
+  window.heyform?.websiteURL ||
+  (import.meta.env.VITE_FORMS_URL as string) ||
+  (import.meta.env.VITE_HOMEPAGE_URL as string)
+
+export function getFormsURLPrefix(): string {
+  return (
+    window.heyform?.formsURL ||
+    window.heyform?.websiteURL ||
+    WEBSITE_URL ||
+    window.location.origin
+  ).replace(/\/+$/, '')
+}
+
+export function getFormsBasePath(): string {
+  const configured = window.heyform?.formsBasePath
+  if (typeof configured === 'string') {
+    const trimmed = configured.replace(/\/+$/, '')
+    return trimmed === '/' ? '' : trimmed
+  }
+
+  try {
+    const pathname = new URL(getFormsURLPrefix()).pathname.replace(/\/+$/, '')
+    return pathname === '/' ? '' : pathname
+  } catch {
+    return ''
+  }
+}
+
+export function getApiBaseURL(): string {
+  return (window.heyform?.apiBaseURL || '').replace(/\/+$/, '')
+}
+
+export function getGraphqlApiUrl(): string {
+  const base = getApiBaseURL()
+  const path = GRAPHQL_API_URL || '/graphql'
+
+  if (!base || /^https?:\/\//i.test(path)) {
+    return path
+  }
+
+  return `${base}${path.startsWith('/') ? path : `/${path}`}`
+}
+
+export function getUploadApiUrl(): string {
+  const base = getApiBaseURL()
+  return base ? `${base}/api/upload` : '/api/upload'
+}
 
 export const GRAPHQL_API_URL = import.meta.env.VITE_GRAPHQL_API_URL as string
 export const CDN_UPLOAD_URL = import.meta.env.VITE_CDN_UPLOAD_URL as string

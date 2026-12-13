@@ -1,3 +1,5 @@
+import { BadRequestException } from '@nestjs/common'
+
 import { Auth, Form, FormGuard, User } from '@decorator'
 import { BCRYPT_SALT } from '@environments'
 import { UpdateFormInput } from '@graphql'
@@ -7,11 +9,14 @@ import { Args, Mutation, Resolver } from '@nestjs/graphql'
 import { FormService } from '@service'
 import {
   Logger,
+  assertValidFormSlug,
   getLanguageSettingUpdates,
   normalizeNotificationRecipients,
   normalizeTranslationLanguages,
   passwordHash
 } from '@utils'
+
+import { DuplicateKeyError } from '../../database/duplicate-key-error'
 
 @Resolver()
 @Auth()
@@ -103,12 +108,23 @@ export class UpdateFormResolver {
       updates.metaOGImageUrl = null
     }
 
-    const result = await this.formService.updateSettings(
-      input.formId,
-      updates,
-      helper.isValid(input.name) ? input.name : undefined,
-      removeLanguages
-    )
+    const slug = input.slug !== undefined ? assertValidFormSlug(input.slug) : undefined
+
+    let result: boolean
+    try {
+      result = await this.formService.updateSettings(
+        input.formId,
+        updates,
+        helper.isValid(input.name) ? input.name : undefined,
+        removeLanguages,
+        slug
+      )
+    } catch (error) {
+      if (error instanceof DuplicateKeyError) {
+        throw new BadRequestException('This custom slug is already in use')
+      }
+      throw error
+    }
 
     // Queued only after the new languages are saved: the job translates only a language the
     // form has, so one queued before the save could be skipped. The settings are saved by now,

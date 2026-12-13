@@ -178,6 +178,7 @@ export const projects = pgTable(
   {
     id: id(),
     uid: uid(),
+    slug: text('slug'),
     teamId: bigint('team_id', { mode: 'bigint' })
       .references(() => teams.id)
       .notNull(),
@@ -212,6 +213,7 @@ export const forms = pgTable(
   {
     id: id(),
     uid: uid(),
+    slug: text('slug'),
     teamId: bigint('team_id', { mode: 'bigint' })
       .references(() => teams.id)
       .notNull(),
@@ -245,6 +247,9 @@ export const forms = pgTable(
     ...timestamps()
   },
   t => [
+    uniqueIndex('forms_slug_uq')
+      .on(t.slug)
+      .where(sql`${t.slug} > ''`),
     index('forms_team_id_project_id_idx').on(t.teamId, t.projectId),
     index('forms_project_id_idx').on(t.projectId),
     index('forms_member_id_idx').on(t.memberId)

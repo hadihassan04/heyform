@@ -1237,7 +1237,16 @@
           "subject": "Cold you take a moment to fill in this heyform?",
           "body": "We would really appreciate it if you filled in this form: {{url}}. Thank you."
         },
-        "useCustomDomain": "Use custom domain"
+        "useCustomDomain": "Use custom domain",
+        "customSlug": {
+          "label": "Custom URL slug",
+          "placeholder": "contact-us",
+          "description": "Use lowercase letters, numbers, and hyphens. Once set, this form is only accessible at this custom URL.",
+          "clear": "Clear",
+          "saved": "Custom URL slug updated",
+          "cleared": "Custom URL slug cleared",
+          "saveFailed": "Failed to update custom URL slug"
+        }
       },
       "settings": {
         "headline": "Link settings",

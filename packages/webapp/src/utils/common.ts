@@ -81,6 +81,17 @@ export function getDecoratedURL(url: string, query: Record<string, string>) {
   return toURLQuery(query, url)
 }
 
+export function normalizeFormSlug(slug?: string | null): string {
+  return (slug || '').trim().toLowerCase()
+}
+
+export function getFormShareURL(prefix: string, formId: string, slug?: string | null): string {
+  const base = prefix.replace(/\/+$/, '')
+  const normalizedSlug = normalizeFormSlug(slug)
+
+  return normalizedSlug ? `${base}/${normalizedSlug}` : `${base}/form/${formId}`
+}
+
 export function nextTick(callback: () => void, ms = 1_000) {
   setTimeout(callback, ms / 60)
 }

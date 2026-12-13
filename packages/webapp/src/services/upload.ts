@@ -1,6 +1,13 @@
 import { FileUploadValue } from '@heyform-inc/shared-types-enums'
 import axios from 'axios'
 
+function resolveUploadUrl(): string {
+  const base =
+    typeof window !== 'undefined' ? (window.heyform?.apiBaseURL || '').replace(/\/+$/, '') : ''
+
+  return base ? `${base}/api/upload` : '/api/upload'
+}
+
 export interface UploadContext {
   fieldId: string
   formId: string
@@ -12,7 +19,7 @@ export class UploadService {
     const formData = new FormData()
     formData.append('file', file)
 
-    const result = await axios.post('/api/upload', formData, {
+    const result = await axios.post(resolveUploadUrl(), formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
         ...(context

@@ -3,7 +3,7 @@ import { Navigate } from 'react-router-dom'
 
 import { hasInvitationCookie } from '@/utils'
 
-import { isRegistrationDisabled } from '@/consts'
+import { getFormsBasePath, isRegistrationDisabled } from '@/consts'
 import { AuthLayout, BaseLayout, WorkspaceGuard, WorkspaceLayout } from '@/layouts'
 import ForgotPassword from '@/pages/auth/ForgotPassword'
 import Login from '@/pages/auth/Login'
@@ -31,6 +31,48 @@ const SignUpRoute = () =>
   isRegistrationDisabled() && !hasInvitationCookie()
     ? createElement(Navigate, { to: '/login', replace: true })
     : createElement(SignUp)
+
+const formsBasePath = getFormsBasePath()
+
+const publicFormRoutes = [
+  {
+    path: '/form/:formId',
+    component: FormRender,
+    options: {
+      loginRequired: false,
+      title: 'form.render.title'
+    }
+  },
+  ...(formsBasePath
+    ? [
+        {
+          path: `${formsBasePath}/form/:formId`,
+          component: FormRender,
+          options: {
+            loginRequired: false,
+            title: 'form.render.title'
+          }
+        },
+        {
+          path: `${formsBasePath}/:slug`,
+          component: FormRender,
+          options: {
+            loginRequired: false,
+            title: 'form.render.title'
+          }
+        }
+      ]
+    : [
+        {
+          path: '/:slug',
+          component: FormRender,
+          options: {
+            loginRequired: false,
+            title: 'form.render.title'
+          }
+        }
+      ])
+]
 
 const routes = [
   {
@@ -224,14 +266,7 @@ const routes = [
       title: 'form.builder.title'
     }
   },
-  {
-    path: '/form/:formId',
-    component: FormRender,
-    options: {
-      loginRequired: false,
-      title: 'form.render.title'
-    }
-  }
+  ...publicFormRoutes
 ]
 
 export default routes

@@ -21,7 +21,7 @@ import { Renderer } from './components/Renderer'
 const LANGUAGES = Object.keys(locales)
 
 export default function FormRender() {
-  const { formId } = useParam()
+  const { formId, slug } = useParam()
   const query = useQuery()
 
   const [form, setForm] = useState<FormModel | null>(null)
@@ -34,7 +34,11 @@ export default function FormRender() {
   }, [form])
 
   async function fetchData() {
-    const result = await FormService.publicForm(formId)
+    setForm(null)
+
+    const result = slug
+      ? await FormService.publicFormBySlug(slug)
+      : await FormService.publicForm(formId)
 
     setForm(result)
     const language = getFormLanguage(LANGUAGES, getInitialFormLanguage(result.settings, query.lang))
@@ -46,7 +50,20 @@ export default function FormRender() {
   }
 
   return (
-    <Async fetch={fetchData}>
+    <Async
+      fetch={fetchData}
+      refreshDeps={[formId, slug]}
+      errorRender={() => (
+        <div className="flex min-h-screen items-center justify-center px-6 text-center">
+          <div className="space-y-2">
+            <h1 className="text-xl font-semibold">Form not found</h1>
+            <p className="text-secondary text-sm">
+              This form link is invalid or is no longer available at this address.
+            </p>
+          </div>
+        </div>
+      )}
+    >
       {form && (
         <div id="heyform-render-root">
           <Renderer form={form} query={query} locale={locale!} />
